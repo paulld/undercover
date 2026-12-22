@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mister White">
+<meta name="theme-color" content="#111114">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="icon" href="./icon.png">
+<title>Mister White</title>
+<meta name="claude:search" content="A pass-the-phone party word game in French and English, in the style of Undercover. Players flip a secret card to see their word, give one-word clues in turn, then vote out the impostor or Mister White, who has no word. Dark game screen with cartoon role faces, a rules tab and a running leaderboard.">
+<style>
+:root{color-scheme:dark;--bg:#111114;--s1:#1c1c22;--s2:#272730;--ink:#f4f1ea;--mut:#9a98a6;--acc:#ff4d5e;--civ:#4da3ff;--und:#ff4d5e;--wh:#f4f1ea;--ok:#3ccf8e;--f:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f)}
+body{padding:calc(10px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));min-height:100vh;-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto}
+h1{font-size:34px;line-height:1.05;margin:10px 0 4px;font-weight:800;letter-spacing:-.5px}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--s1);border-radius:22px;padding:16px;margin:14px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:16px;padding:14px 18px;min-height:48px;color:var(--ink);background:var(--s2);cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35}
+button:focus-visible{outline:3px solid var(--civ);outline-offset:2px}
+.pri{background:var(--acc);color:#fff}
+.ghost{background:transparent;color:var(--mut);font-weight:600}
+.full{width:100%;margin-top:10px}
+.big{font-size:19px;min-height:58px}
+input{font:inherit;font-size:16px;flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--s2);border-radius:14px;padding:12px 14px;-webkit-user-select:text;user-select:text}
+input:focus{outline:0;border-color:var(--civ)}
+.row{display:flex;gap:8px;margin-top:12px}
+.av{border-radius:50%;display:inline-grid;place-items:center;font-weight:800;color:#111;flex:none!important}
+.face{display:block;flex:none}
+</style>
+</head>
+<body>
+
+<!-- ===== Accueil / partie ===== -->
+<style>
+.hero{display:flex;align-items:center;gap:14px;margin:6px 0 2px}
+.hero .faces{display:flex}.hero .faces svg{margin-left:-14px}.hero .faces svg:first-child{margin:0}
+.seg{display:flex;background:var(--s1);border-radius:18px;padding:5px;margin:14px 0 6px}
+.seg button{flex:1;background:transparent;min-height:44px;padding:8px 6px;color:var(--mut)}
+.seg button.on{background:var(--ink);color:#111}
+.plist{display:flex;flex-direction:column;gap:8px}
+.pl{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:16px;padding:8px 8px 8px 10px}
+.pl span{flex:1;font-weight:700}.pl .n{color:var(--mut);font-size:13px;width:18px;text-align:center}
+.pl button{min-height:36px;width:36px;padding:0;background:transparent;color:var(--mut);font-size:22px}
+.roles{display:grid;gap:10px}
+.rl{display:flex;align-items:center;gap:12px}
+.rl .t{flex:1}.rl .t b{display:block}.rl .t small{color:var(--mut);font-size:13px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;min-height:44px;padding:0;font-size:22px}
+.step b{width:26px;text-align:center;font-size:20px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--s2);color:var(--mut)}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:12px 0 6px;gap:3px}
+.bar i{display:block;border-radius:99px}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin:16px 0}
+.pc{position:relative;aspect-ratio:3/4;border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;background:
+ radial-gradient(circle at 50% 38%,#ffffff14 0 22%,transparent 23%),repeating-linear-gradient(45deg,#2a2a35 0 8px,#24242d 8px 16px);border:2px solid #34343f}
+.pc b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .q{position:absolute;top:24%;font-size:34px;font-weight:800;color:#ffffff55}
+.pc.done{background:var(--s1);border-color:var(--ok)}
+.pc.done .q{color:var(--ok);font-size:28px}
+.pc.dead{opacity:.45;background:var(--s1);border-color:transparent}
+.pc.dead b{text-decoration:line-through}
+.pc .tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--bg)}
+.pc.vote{background:var(--s1);border-color:transparent;justify-content:center}
+.spot{text-align:center;padding:8px 0}
+.spot h1{font-size:44px;margin:12px 0 2px}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0}
+.dots span{font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--s1);color:var(--mut)}
+.dots span.cur{background:var(--ink);color:#111}.dots span.ok{color:var(--ok)}
+.timer{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:18px;padding:10px 12px;margin:12px 0}
+.timer b{font-size:26px;font-variant-numeric:tabular-nums;flex:1}
+.timer button{min-height:40px;padding:8px 12px}
+.timer.low b{color:var(--acc)}
+.win{text-align:center;padding:10px 0 0}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.words div{background:var(--bg);border-radius:16px;padding:12px;text-align:center}
+.words small{display:block;color:var(--mut);font-size:13px}.words b{font-size:20px}
+.res{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--s2)}
+.res:last-child{border:0}.res span{flex:1}.res em{font-style:normal;font-size:13px;font-weight:700}
+.res b{font-variant-numeric:tabular-nums}
+.lang{display:flex;gap:4px;background:var(--s1);border-radius:99px;padding:4px;width:max-content;margin:8px 0}.lang button{min-height:36px;padding:6px 14px;font-size:14px;background:transparent;color:var(--mut)}.lang button.on{background:var(--ink);color:#111}
+.r-civ{color:var(--civ)}.r-und{color:var(--und)}.r-white{color:var(--wh)}
+</style>
+<div id="app"></div>
+
+<!-- ===== Feuille modale ===== -->
+<style>
+#ov{position:fixed;inset:0;background:#08080bf0;display:none;align-items:flex-end;justify-content:center;z-index:10;padding:0 0 env(safe-area-inset-bottom)}
+#ov.on{display:flex}
+.box{background:var(--s1);border-radius:28px 28px 0 0;padding:26px 20px 22px;width:100%;max-width:560px;text-align:center;animation:up .22s ease-out;max-height:92vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.flip{perspective:1000px;width:min(240px,70vw);aspect-ratio:3/4;margin:16px auto}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .fc{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
+.flip .back{background:radial-gradient(circle at 50% 40%,#ffffff18 0 25%,transparent 26%),repeating-linear-gradient(45deg,#2a2a35 0 10px,#24242d 10px 20px);border:3px solid #3a3a46}
+.flip .back b{font-size:64px;color:#ffffff66}
+.flip .front{background:var(--ink);color:#111;transform:rotateY(180deg)}
+.flip .front small{font-size:14px;font-weight:700;color:#555}
+.word{font-size:clamp(28px,9vw,44px);font-weight:800;line-height:1.05;word-break:break-word}
+.reveal{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+.box .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.box ol{text-align:left;padding-left:22px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#111;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+</style>
+<div id="ov"></div>
+<div id="toast"></div>
+
+<!-- ===== Barre d'onglets ===== -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:#111114f2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--s2);display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav div{display:flex;gap:6px;width:100%;max-width:560px}
+nav button{flex:1;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;min-height:54px;font-size:12px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--ink)}
+nav button.on svg{color:var(--acc)}
+</style>
+<nav><div>
+  <button data-a="tab" data-v="game" id="t-game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="13" height="17" rx="3"/><path d="M8 8h5M8 12h3"/><path d="M19 7l1.5.5-3 10.5"/></svg><span data-t="tabGame">Jouer</span></button>
+  <button data-a="tab" data-v="rules" id="t-rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h4"/></svg><span data-t="tabRules">Règles</span></button>
+  <button data-a="tab" data-v="scores" id="t-scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span data-t="tabScores">Scores</span></button>
+</div></nav>
+
+<!-- ===== Règles (texte fixe) ===== -->
+<style>
+.rule{display:flex;gap:12px;align-items:flex-start}
+.rule .k{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#111;display:grid;place-items:center;font-weight:800}
+.rule h2{margin:4px 0 6px}
+.rule ul{margin:4px 0;padding-left:18px;line-height:1.5}
+.rule li{margin:3px 0}
+.who{display:grid;gap:10px}
+.who div{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:16px;padding:10px}
+.pts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.pts div{background:var(--bg);border-radius:16px;padding:10px 4px}
+.pts b{display:block;font-size:26px}.pts small{color:var(--mut);font-size:13px}
+</style>
+<template id="rules-fr">
+<h1>Règles</h1>
+<p class="mut">Résumé des règles officielles d'Undercover™, le jeu dont viennent Mister White et Imposteur. De 3 à 20 joueurs, un seul téléphone.</p>
+%%lang%%
+
+<div class="card"><h2>Les rôles</h2><div class="who">
+  <div>%%civ%%<p><b class="r-civ">Civils</b> — ils ont tous le même mot. Majoritaires. But : démasquer et éliminer tous les infiltrés.</p></div>
+  <div>%%und%%<p><b class="r-und">Imposteur</b> (Undercover dans le jeu officiel) — reçoit un mot proche, et <b>ne sait pas</b> qu'il est l'imposteur. But : comprendre son camp et survivre.</p></div>
+  <div>%%white%%<p><b class="r-white">Mister White</b> — ne reçoit <b>aucun mot</b>. But : survivre jusqu'au bout, ou deviner le mot des civils.</p></div>
+</div><p class="mut">Imposteurs et Mister White sont les <b>infiltrés</b>. Réglez leur nombre avant chaque partie. Il en faut au moins un par partie.</p></div>
+
+<div class="card rule"><span class="k">1</span><div><h2>Distribution</h2><ul>
+  <li>On fait passer le téléphone : chacun retourne sa carte et lit son mot en secret.</li>
+  <li>Personne ne sait s'il est civil ou imposteur. Seul Mister White connaît son rôle.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">2</span><div><h2>Description</h2><ul>
+  <li>Un joueur tiré au sort commence, puis on tourne dans l'ordre de la table. Nouveau tirage à chaque tour.</li>
+  <li>Chacun son tour décrit son mot en <b>un mot ou une courte phrase</b>.</li>
+  <li>L'indice doit être <b>sincère</b>, et on ne dit jamais le mot lui-même.</li>
+  <li>Mister White improvise à partir des indices déjà entendus.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">3</span><div><h2>Discussion</h2><ul>
+  <li>Débat libre : qui semble avoir un mot différent ?</li>
+  <li>L'imposteur en profite pour deviner s'il est dans le bon camp… et se fondre dans la masse.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">4</span><div><h2>Vote</h2><ul>
+  <li>Tous les joueurs encore en jeu votent en même temps. Les éliminés ne votent plus.</li>
+  <li>Le joueur qui a le plus de voix est éliminé, et son rôle est révélé.</li>
+  <li><b>Égalité</b>, au choix : les ex-aequo redonnent chacun un indice puis les autres revotent, ou pierre-feuille-ciseaux.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">5</span><div><h2>Mister White éliminé</h2><ul>
+  <li>Il a <b>une seule tentative</b> pour dire le mot des civils.</li>
+  <li>S'il trouve, il gagne seul, tout de suite. Sinon, la partie continue.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">6</span><div><h2>Fin de partie</h2><ul>
+  <li>On recommence 2 → 4 jusqu'à une victoire.</li>
+  <li><b class="r-civ">Civils</b> : tous les infiltrés sont éliminés.</li>
+  <li><b class="r-und">Infiltrés</b> : il ne reste plus qu'un civil. Imposteur et Mister White peuvent gagner ensemble.</li>
+  <li><b class="r-white">Mister White</b> : il devine le mot des civils.</li>
+</ul></div></div>
+
+<div class="card"><h2>Points</h2><p class="mut">Chaque membre de l'équipe gagnante marque :</p><div class="pts">
+  <div><b class="r-civ">2</b><small>Civil</small></div><div><b class="r-white">6</b><small>Mister White</small></div><div><b class="r-und">10</b><small>Imposteur</small></div>
+</div></div>
+
+<div class="card"><h2>Conseils</h2><ul style="padding-left:18px;line-height:1.5;margin:0">
+  <li>Éliminez Mister White en premier : plus il reste, plus il a de chances de deviner le mot.</li>
+  <li>Un bon indice n'est ni trop précis (Mister White trouve) ni trop vague (on vous soupçonne).</li>
+</ul></div>
+
+<div class="card"><h2>Particularités de cette app</h2><ul style="padding-left:18px;line-height:1.5;margin:0">
+  <li><b>Rôles réglables</b> : de 0 à 3 imposteurs, avec ou sans Mister White. Sans Mister White, c'est la variante « Imposteur ».</li>
+  <li><b>Mister White</b> n'ouvre jamais le premier tour : il n'aurait encore aucun indice à écouter.</li>
+  <li><b>Langue</b> : changer de langue change les mots et l'interface. Joueurs et scores sont partagés.</li>
+</ul></div>
+</template>
+<template id="rules-en"><h1>Rules</h1>
+<p class="mut">A summary of the official rules of Undercover™, the game behind Mister White and Impostor. 3 to 20 players, one phone.</p>
+%%lang%%
+<div class="card"><h2>The roles</h2><div class="who">
+  <div>%%civ%%<p><b class="r-civ">Civilians</b> — they all share the same word. The majority. Goal: unmask and vote out every infiltrator.</p></div>
+  <div>%%und%%<p><b class="r-und">Impostor</b> (Undercover in the official game) — gets a similar word, and <b>doesn't know</b> they're the impostor. Goal: work out which side they're on and survive.</p></div>
+  <div>%%white%%<p><b class="r-white">Mister White</b> — gets <b>no word</b>. Goal: survive to the end, or guess the civilians' word.</p></div>
+</div><p class="mut">Impostors and Mister White are the <b>infiltrators</b>. Set how many before each game. You need at least one per game.</p></div>
+
+<div class="card rule"><span class="k">1</span><div><h2>The deal</h2><ul>
+  <li>Pass the phone around: everyone flips their card and reads their word in secret.</li>
+  <li>Nobody knows whether they're a civilian or the impostor. Only Mister White knows his role.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">2</span><div><h2>Clues</h2><ul>
+  <li>A random player starts, then go around the table in order. New draw every round.</li>
+  <li>Each player describes their word with <b>one word or a short phrase</b>.</li>
+  <li>The clue must be <b>honest</b>, and you never say the word itself.</li>
+  <li>Mister White improvises from the clues he's already heard.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">3</span><div><h2>Discussion</h2><ul>
+  <li>Open debate: who seems to have a different word?</li>
+  <li>The impostor uses it to work out whether they're on the right side… and blend in.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">4</span><div><h2>Vote</h2><ul>
+  <li>Every player still in the game votes at the same time. Players who are out don't vote.</li>
+  <li>The player with the most votes is out, and their role is revealed.</li>
+  <li><b>Tie</b>, your choice: the tied players each give one more clue and the others vote again, or rock-paper-scissors.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">5</span><div><h2>Mister White is voted out</h2><ul>
+  <li>He gets <b>one single guess</b> at the civilians' word.</li>
+  <li>If he's right, he wins alone, straight away. If not, the game goes on.</li>
+</ul></div></div>
+
+<div class="card rule"><span class="k">6</span><div><h2>End of the game</h2><ul>
+  <li>Repeat steps 2 → 4 until someone wins.</li>
+  <li><b class="r-civ">Civilians</b>: every infiltrator is out.</li>
+  <li><b class="r-und">Infiltrators</b>: only one civilian is left. Impostor and Mister White can win together.</li>
+  <li><b class="r-white">Mister White</b>: he guesses the civilians' word.</li>
+</ul></div></div>
+
+<div class="card"><h2>Points</h2><p class="mut">Each member of the winning side scores:</p><div class="pts">
+  <div><b class="r-civ">2</b><small>Civilian</small></div><div><b class="r-white">6</b><small>Mister White</small></div><div><b class="r-und">10</b><small>Impostor</small></div>
+</div></div>
+
+<div class="card"><h2>Tips</h2><ul style="padding-left:18px;line-height:1.5;margin:0">
+  <li>Vote out Mister White first: the longer he stays, the better his chance of guessing the word.</li>
+  <li>A good clue is neither too precise (Mister White gets it) nor too vague (people suspect you).</li>
+</ul></div>
+
+<div class="card"><h2>About this app</h2><ul style="padding-left:18px;line-height:1.5;margin:0">
+  <li><b>Adjustable roles</b>: 0 to 3 impostors, with or without Mister White. Without Mister White, it's the "Impostor" variant.</li>
+  <li><b>Mister White</b> never opens the first round: he wouldn't have heard any clue yet.</li>
+  <li><b>Language</b>: switching changes the words and the interface. Players and scores are shared.</li>
+</ul></div>
+</template>
+
+<script>
+{
+/* ===== Paires de mots / word pairs : [mot A, mot B]. Ajoutez-en ici. ===== */
+const PAIRS = {
+  fr: [
+  ["Chat","Chien"],
+  ["Plage","Piscine"],
+  ["Café","Thé"],
+  ["Croissant","Pain au chocolat"],
+  ["Vélo","Trottinette"],
+  ["Ski","Luge"],
+  ["Lion","Tigre"],
+  ["Avion","Hélicoptère"],
+  ["Fromage","Beurre"],
+  ["Football","Rugby"],
+  ["Pomme","Poire"],
+  ["Guitare","Violon"],
+  ["Château","Palais"],
+  ["Noël","Anniversaire"],
+  ["Lune","Soleil"],
+  ["Crêpe","Gaufre"],
+  ["Pirate","Viking"],
+  ["Dentiste","Médecin"],
+  ["Forêt","Jungle"],
+  ["Pizza","Quiche"],
+  ["Mer","Océan"],
+  ["Train","Métro"],
+  ["Bateau","Sous-marin"],
+  ["Fraise","Framboise"],
+  ["Citron","Orange"],
+  ["Tomate","Poivron"],
+  ["Chocolat","Caramel"],
+  ["Glace","Sorbet"],
+  ["Lit","Canapé"],
+  ["Fourchette","Cuillère"],
+  ["Stylo","Crayon"],
+  ["Livre","Magazine"],
+  ["Cinéma","Théâtre"],
+  ["Piano","Accordéon"],
+  ["Tennis","Ping-pong"],
+  ["Basket","Handball"],
+  ["Natation","Plongée"],
+  ["Vampire","Zombie"],
+  ["Sorcière","Fée"],
+  ["Dragon","Dinosaure"],
+  ["Robot","Extraterrestre"],
+  ["Policier","Pompier"],
+  ["Boulanger","Pâtissier"],
+  ["Professeur","Directeur"],
+  ["Hiver","Automne"],
+  ["Orage","Tempête"],
+  ["Arc-en-ciel","Aurore boréale"],
+  ["Volcan","Geyser"],
+  ["Désert","Savane"],
+  ["Île","Presqu'île"],
+  ["Grenouille","Crapaud"],
+  ["Abeille","Guêpe"],
+  ["Papillon","Libellule"],
+  ["Requin","Dauphin"],
+  ["Cheval","Âne"],
+  ["Vache","Chèvre"],
+  ["Hibou","Chouette"],
+  ["Pingouin","Manchot"],
+  ["Lapin","Hamster"],
+  ["Escargot","Limace"],
+  ["Baguette","Brioche"],
+  ["Raclette","Fondue"],
+  ["Soupe","Purée"],
+  ["Frites","Chips"],
+  ["Jus d'orange","Limonade"],
+  ["Téléphone","Tablette"],
+  ["Ordinateur","Télévision"],
+  ["Montre","Réveil"],
+  ["Lunettes","Jumelles"],
+  ["Chaussettes","Gants"]
+  ],
+  en: [
+    ["Cat","Dog"],["Beach","Swimming pool"],["Coffee","Tea"],["Pancake","Waffle"],["Bicycle","Scooter"],
+    ["Lion","Tiger"],["Plane","Helicopter"],["Cheese","Butter"],["Football","Rugby"],["Apple","Pear"],
+    ["Guitar","Violin"],["Castle","Palace"],["Christmas","Birthday"],["Moon","Sun"],["Pirate","Viking"],
+    ["Dentist","Doctor"],["Forest","Jungle"],["Pizza","Pie"],["Sea","Ocean"],["Train","Subway"],
+    ["Boat","Submarine"],["Strawberry","Raspberry"],["Lemon","Orange"],["Chocolate","Caramel"],["Ice cream","Frozen yogurt"],
+    ["Bed","Sofa"],["Fork","Spoon"],["Pen","Pencil"],["Book","Magazine"],["Cinema","Theatre"],
+    ["Tennis","Ping-pong"],["Basketball","Volleyball"],["Vampire","Zombie"],["Witch","Fairy"],["Dragon","Dinosaur"],
+    ["Robot","Alien"],["Police officer","Firefighter"],["Teacher","Principal"],["Winter","Autumn"],["Thunderstorm","Hurricane"],
+    ["Volcano","Geyser"],["Desert","Savanna"],["Frog","Toad"],["Bee","Wasp"],["Butterfly","Dragonfly"],
+    ["Shark","Dolphin"],["Horse","Donkey"],["Penguin","Puffin"],["Sandwich","Burger"],["Snowman","Igloo"]
+  ]
+};
+/* ===== Textes de l'interface / Interface text ===== */
+const T = {
+fr:{
+  tabGame:"Jouer", tabRules:"Règles", tabScores:"Scores",
+  intro:"Les civils partagent un mot. L'imposteur a un mot proche, sans le savoir. Mister White n'a rien : il écoute et bluffe.",
+  players:"Joueurs", noPlayers:"Ajoutez au moins 3 joueurs, dans l'ordre où vous êtes assis.", remove:"Retirer",
+  firstName:"Prénom", add:"Ajouter", roles:"Rôles", suggestion:"Suggestion",
+  civs:"Civils", civsSub:"Le même mot pour tous", imp:"Imposteur", impSub:"Un mot proche", whiteSub:"Aucun mot",
+  less:"Moins", more:"Plus",
+  maxImp:(m,n)=>`Maximum ${m} infiltré${m>1?"s":""} pour ${n} joueur${n>1?"s":""}.`,
+  deal:"Distribuer les cartes",
+  pairsLeft:(t,l)=>`${t} paires de mots · ${l} pas encore jouées`,
+  cards:"Les cartes", allSeen:"Tout le monde a vu son mot.",
+  passOn:l=>`Passez le téléphone. Chacun retourne <b>sa</b> carte en secret. Encore ${l}.`,
+  startR1:"Commencer le tour 1", quitGame:"Abandonner la partie",
+  roundClue:(r,a,b)=>`Tour ${r} · Indices ${a}/${b}`,
+  describe:"Décris ton mot en <b>un mot</b> ou une courte phrase.",
+  clueTo:n=>`Indice donné · à ${n}`, clueVote:"Indice donné · on vote", toVote:"Passer au vote",
+  roundVote:r=>`Tour ${r} · Vote`,
+  voteHelp:"Débattez, puis votez tous ensemble en pointant du doigt. Touchez le joueur éliminé.",
+  stop:"Arrêter", timerBtn:"Chrono", tie:"Égalité ?",
+  winCiv:"Les civils gagnent !", winImp:"Les infiltrés gagnent !", winWhite:"Mister White a trouvé !",
+  civWord:"Mot des civils", impWord:"Mot de l'imposteur", noWord:"aucun mot", out:" · éliminé",
+  ranking:"Classement", again:"Rejouer", changePlayers:"Changer les joueurs",
+  scoresHelp:"Touchez un nom pour le fusionner avec un autre ou le supprimer.",
+  resetScores:"Remettre les scores à zéro", noScores:"Pas encore de points. Jouez une partie !",
+  timeUp:"Temps écoulé : on vote !",
+  was:n=>`${n} était`, oneGuess:"Une seule tentative : quel est le mot des civils ?", wordPh:"Le mot…", validate:"Valider",
+  innocent:"Raté, c'était un innocent.", wellDone:"Bien vu !", cont:"Continuer",
+  already:"Déjà dans la liste", suggested:"Rôles suggérés", notEnough:"Pas assez de joueurs",
+  seeAgain:"Revoir ta carte ?", passTo:"Passe le téléphone à", noPeek:"Les autres, on ne regarde pas.",
+  tapFlip:"Touchez pour retourner", youAre:"Tu es", noWordBluff:"Aucun mot : écoute et bluffe.", yourWord:"Ton mot",
+  flip:"Retourner ma carte", hide:"Mémorisé · cacher", cancel:"Annuler",
+  tieTitle:"Égalité", tieSub:"Les deux options officielles :",
+  tie1:"Les ex-aequo redonnent chacun <b>un indice</b>, puis les autres revotent.", tie2:"Ou bien <b>pierre-feuille-ciseaux</b> entre les ex-aequo.",
+  backVote:"Retour au vote", votedAgainst:"Le groupe a voté contre", reveal:"Révéler son rôle",
+  miss:v=>`Raté${v?` : « ${v} »`:""}.`, goesOn:"La partie continue.",
+  quitQ:"Abandonner ?", noPoints:"Aucun point ne sera compté.", keepPlaying:"Continuer à jouer",
+  addTo:"Ajouter ses points à :", delFrom:n=>`Supprimer ${n} du classement`,
+  delQ:(n,p)=>`Supprimer <b>${n}</b> et ses ${p} pts ?`, del:"Supprimer",
+  resetQ:"Remettre tous les scores à zéro ?", reset:"Remettre à zéro",
+  civ:"Civil", lang:"Langue"
+},
+en:{
+  tabGame:"Play", tabRules:"Rules", tabScores:"Scores",
+  intro:"Civilians share a word. The impostor has a similar word without knowing it. Mister White has nothing: he listens and bluffs.",
+  players:"Players", noPlayers:"Add at least 3 players, in the order you're sitting.", remove:"Remove",
+  firstName:"First name", add:"Add", roles:"Roles", suggestion:"Suggest",
+  civs:"Civilians", civsSub:"Everyone gets the same word", imp:"Impostor", impSub:"A similar word", whiteSub:"No word",
+  less:"Fewer", more:"More",
+  maxImp:(m,n)=>`Up to ${m} infiltrator${m>1?"s":""} for ${n} player${n>1?"s":""}.`,
+  deal:"Deal the cards",
+  pairsLeft:(t,l)=>`${t} word pairs · ${l} not played yet`,
+  cards:"The cards", allSeen:"Everyone has seen their word.",
+  passOn:l=>`Pass the phone around. Everyone flips <b>their own</b> card in secret. ${l} to go.`,
+  startR1:"Start round 1", quitGame:"Quit the game",
+  roundClue:(r,a,b)=>`Round ${r} · Clue ${a}/${b}`,
+  describe:"Describe your word with <b>one word</b> or a short phrase.",
+  clueTo:n=>`Clue given · ${n}'s turn`, clueVote:"Clue given · time to vote", toVote:"Skip to the vote",
+  roundVote:r=>`Round ${r} · Vote`,
+  voteHelp:"Discuss, then everyone votes at once by pointing. Tap the player who's out.",
+  stop:"Stop", timerBtn:"Timer", tie:"Tie?",
+  winCiv:"Civilians win!", winImp:"Infiltrators win!", winWhite:"Mister White got it!",
+  civWord:"Civilians' word", impWord:"Impostor's word", noWord:"no word", out:" · out",
+  ranking:"Leaderboard", again:"Play again", changePlayers:"Change players",
+  scoresHelp:"Tap a name to merge it into another one or delete it.",
+  resetScores:"Reset all scores", noScores:"No points yet. Play a game!",
+  timeUp:"Time's up: vote!",
+  was:n=>`${n} was`, oneGuess:"One single guess: what's the civilians' word?", wordPh:"The word…", validate:"Guess",
+  innocent:"Wrong one, they were innocent.", wellDone:"Well spotted!", cont:"Continue",
+  already:"Already in the list", suggested:"Roles suggested", notEnough:"Not enough players",
+  seeAgain:"See your card again?", passTo:"Pass the phone to", noPeek:"Everyone else, no peeking.",
+  tapFlip:"Tap to flip", youAre:"You are", noWordBluff:"No word: listen and bluff.", yourWord:"Your word",
+  flip:"Flip my card", hide:"Got it · hide", cancel:"Cancel",
+  tieTitle:"Tie", tieSub:"The two official options:",
+  tie1:"The tied players each give <b>one more clue</b>, then the others vote again.", tie2:"Or <b>rock-paper-scissors</b> between the tied players.",
+  backVote:"Back to the vote", votedAgainst:"The group voted against", reveal:"Reveal their role",
+  miss:v=>`Wrong${v?`: "${v}"`:""}.`, goesOn:"The game goes on.",
+  quitQ:"Quit?", noPoints:"No points will be counted.", keepPlaying:"Keep playing",
+  addTo:"Add their points to:", delFrom:n=>`Remove ${n} from the leaderboard`,
+  delQ:(n,p)=>`Delete <b>${n}</b> and their ${p} pts?`, del:"Delete",
+  resetQ:"Reset all scores to zero?", reset:"Reset",
+  civ:"Civilian", lang:"Language"
+}};
+
+const PTS = {civ:2, und:10, white:6};
+const LS = "misterwhite-v1";
+const COLORS = ["#ffb547","#7ee0a3","#ff8fb1","#8fb8ff","#c9a2ff","#ffd86b","#6ee0e0","#ff9e7a"];
+
+const $ = s => document.querySelector(s);
+const app = $("#app"), ov = $("#ov");
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch(e){return Math.random();}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim()
+  .replace(/^(le|la|les|un|une|des|du|the|a|an)\s+/,"").replace(/^l['’]\s*/,"").replace(/[^a-z0-9]/g,"");}
+function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+const saved = load();
+let S = saved.S || {players:[], und:1, white:true, scores:{}};
+if (!S.lang) S.lang = (navigator.language||"fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+if (!S.usedBy) S.usedBy = {fr: S.used||[], en: []};
+delete S.used;
+let L = T[S.lang];
+let G = saved.G || null;
+if (G && G.phase==="play") { G.phase="vote"; }
+let TAB = "game", timer = {end:0, len:90, h:null};
+function save(){try{localStorage.setItem(LS, JSON.stringify({S,G}))}catch(e){}}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1600);}
+function modal(h){ov.innerHTML=`<div class="box">${h}</div>`;ov.classList.add("on");}
+function closeModal(){ov.classList.remove("on");ov.innerHTML="";}
+const und = () => L.imp;
+const ROLE = r => r==="civ" ? L.civ : r==="und" ? und() : "Mister White";
+const langSw = () => `<div class="lang" role="group" aria-label="${L.lang}"><button class="${S.lang==="fr"?"on":""}" data-a="lang" data-v="fr">FR</button><button class="${S.lang==="en"?"on":""}" data-a="lang" data-v="en">EN</button></div>`;
+
+/* ===== Visages ===== */
+function face(r, s){
+  const head = {civ:"#4da3ff", und:"#ff4d5e", white:"#f4f1ea", unk:"#3a3a46"}[r];
+  const ink = r==="white" ? "#111114" : "#111114";
+  const f = {
+    civ:`<circle cx="38" cy="46" r="5" fill="${ink}"/><circle cx="62" cy="46" r="5" fill="${ink}"/><path d="M36 62q14 12 28 0" stroke="${ink}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    und:`<rect x="22" y="38" width="56" height="14" rx="7" fill="${ink}"/><circle cx="36" cy="45" r="9" fill="${ink}"/><circle cx="64" cy="45" r="9" fill="${ink}"/><path d="M40 66h20" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`,
+    white:`<path d="M30 50l8-8 8 8M54 50l8-8 8 8" stroke="${ink}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 66q8 6 16 0" stroke="${ink}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`,
+    unk:`<text x="50" y="66" text-anchor="middle" font-size="44" font-weight="800" fill="#ffffff77" font-family="system-ui">?</text>`
+  }[r];
+  return `<svg class="face" width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${head}" stroke="#111114" stroke-width="5"/>${f}</svg>`;
+}
+function hue(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length];}
+function av(n, s=40){const t=n.trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  return `<span class="av" style="width:${s}px;height:${s}px;background:${hue(n)};font-size:${Math.round(s*.4)}px">${esc(t)}</span>`;}
+
+/* ===== Composition ===== */
+function maxImp(){return Math.max(0, Math.floor((S.players.length-1)/2));}
+// S.und / S.white = choix du groupe ; eff() = ce qui est jouable avec ce nombre de joueurs
+function eff(){const m=maxImp(), w=(S.white&&m>=1)?1:0; return {u:Math.max(0,Math.min(S.und,m-w)), w};}
+function canStart(){const e=eff(); return S.players.length>=3 && e.u+e.w>=1;}
+function suggest(){ // suggestion de cette app (pas une règle officielle)
+  const n=S.players.length;
+  S.white = true; S.und = n>=10?3 : n>=7?2 : n>=5?1 : 0;
+}
+
+function newGame(){
+  if (!canStart()) { G=null; render(); return; }
+  const E=eff();
+  const P = PAIRS[S.lang], U = S.usedBy[S.lang] = S.usedBy[S.lang]||[];
+  let free = P.map((_,i)=>i).filter(i=>!U.includes(i));
+  if (!free.length) { U.length=0; free=P.map((_,i)=>i); }
+  const pi = free[Math.floor(rnd()*free.length)]; U.push(pi);
+  const pair = rnd()<.5 ? P[pi].slice() : P[pi].slice().reverse();
+  const imps = shuffle(S.players.slice()).slice(0, E.u+E.w); // tirage 100 % aléatoire
+  const roleOf = {}; imps.forEach((n,k)=>roleOf[n] = (E.w && k===0) ? "white" : "und");
+  const players = S.players.map(name=>{const role=roleOf[name]||"civ";
+    return {name, role, alive:true, seen:false, word: role==="civ"?pair[0] : role==="und"?pair[1] : null};});
+  // Qui commence : au hasard (Mister White n'ouvre jamais le tour 1, il n'aurait aucun indice à écouter)
+  const firsts = players.map((p,i)=>i).filter(i=>players[i].role!=="white");
+  const start = firsts[Math.floor(rnd()*firsts.length)];
+  G = {phase:"deal", civWord:pair[0], undWord:pair[1], players, round:1, start, turn:0, pending:null, winner:null, awarded:false, gain:{}};
+  stopTimer(); TAB="game"; save(); render();
+}
+function order(){const n=G.players.length,o=[];for(let k=0;k<n;k++){const i=(G.start+k)%n;if(G.players[i].alive)o.push(i);}return o;}
+function checkWin(){const a=G.players.filter(p=>p.alive), imp=a.filter(p=>p.role!=="civ").length;
+  if (imp===0) return "civ"; if (a.length-imp<=1) return "imp"; return null;}
+function finish(w){
+  G.winner=w; G.phase="end"; G.pending=null; stopTimer();
+  if (!G.awarded){ G.rankBefore = ranking().map(e=>e[0]);
+    G.players.forEach(p=>{let g=0;
+      if (w==="civ" && p.role==="civ") g=PTS.civ;
+      if (w==="imp" && p.role!=="civ") g=PTS[p.role];
+      if (w==="white" && p.role==="white") g=PTS.white;
+      G.gain[p.name]=g; S.scores[p.name]=(S.scores[p.name]||0)+g;});
+    G.awarded=true; }
+  closeModal(); save(); render();
+}
+const ranking = () => Object.entries(S.scores).sort((a,b)=>b[1]-a[1]);
+
+/* ===== Écrans ===== */
+function rSetup(){
+  const E=eff(), n=S.players.length, w=E.w, U=E.u, civ=Math.max(0,n-U-w);
+  app.innerHTML = `
+  <div class="hero"><div class="faces">${face("civ",54)}${face("und",54)}${face("white",54)}</div></div>
+  <h1>Mister White</h1>
+  <p class="mut">${L.intro}</p>
+  ${langSw()}
+
+  <div class="card"><h2>${L.players} <span class="chip">${n}</span></h2>
+    <div class="plist">${S.players.map((p,i)=>`<div class="pl"><span class="n">${i+1}</span>${av(p,34)}<span>${esc(p)}</span><button data-a="del" data-i="${i}" aria-label="${L.remove} ${esc(p)}">×</button></div>`).join("") || `<p class="mut">${L.noPlayers}</p>`}</div>
+    <form id="add" class="row"><input id="nm" placeholder="${L.firstName}" maxlength="16" autocomplete="off" enterkeyhint="done"><button class="pri" type="submit">${L.add}</button></form>
+  </div>
+
+  <div class="card"><h2>${L.roles} <button class="chip" style="min-height:0;border:0" data-a="auto">${L.suggestion}</button></h2>
+    <div class="roles">
+      <div class="rl">${face("civ",40)}<div class="t"><b>${L.civs}</b><small>${L.civsSub}</small></div><b style="font-size:20px;width:44px;text-align:center">${civ}</b></div>
+      <div class="rl">${face("und",40)}<div class="t"><b>${und()}</b><small>${L.impSub}</small></div><div class="step"><button data-a="und" data-v="-1" aria-label="${L.less}">−</button><b>${U}</b><button data-a="und" data-v="1" aria-label="${L.more}">+</button></div></div>
+      <div class="rl">${face("white",40)}<div class="t"><b>Mister White</b><small>${L.whiteSub}</small></div><div class="step"><button data-a="tw" aria-label="Mister White">${w?"✓":"–"}</button></div></div>
+    </div>
+    ${n?`<div class="bar">${civ?`<i style="flex:${civ};background:var(--civ)"></i>`:""}${U?`<i style="flex:${U};background:var(--und)"></i>`:""}${w?`<i style="flex:1;background:var(--wh)"></i>`:""}</div>
+    <p class="mut">${L.maxImp(maxImp(),n)}</p>`:""}
+  </div>
+  <button class="pri full big" data-a="start" ${canStart()?"":"disabled"}>${L.deal}</button>
+  <p class="mut" style="text-align:center;margin-top:12px">${L.pairsLeft(PAIRS[S.lang].length, PAIRS[S.lang].length-(S.usedBy[S.lang]||[]).length)}</p>`;
+}
+function rDeal(){
+  const all=G.players.every(p=>p.seen), left=G.players.filter(p=>!p.seen).length;
+  app.innerHTML = `
+  <h1>${L.cards}</h1>
+  <p class="mut">${all?L.allSeen:L.passOn(left)}</p>
+  <div class="deck">${G.players.map((p,i)=>`<button class="pc ${p.seen?"done":""}" data-a="see" data-i="${i}"><span class="q">${p.seen?"✓":"?"}</span>${av(p.name,30)}<b>${esc(p.name)}</b></button>`).join("")}</div>
+  ${all?`<button class="pri full big" data-a="play">${L.startR1}</button>`:""}
+  <button class="ghost full" data-a="quit">${L.quitGame}</button>`;
+}
+function rClue(){
+  const o=order(), cur=G.players[o[G.turn]];
+  app.innerHTML = `
+  <p class="mut" style="text-align:center;margin-top:8px">${L.roundClue(G.round,G.turn+1,o.length)}</p>
+  <div class="spot">${av(cur.name,110)}<h1>${esc(cur.name)}</h1><p>${L.describe}</p></div>
+  <div class="dots">${o.map((i,k)=>`<span class="${k===G.turn?"cur":k<G.turn?"ok":""}">${k<G.turn?"✓ ":""}${esc(G.players[i].name)}</span>`).join("")}</div>
+  <button class="pri full big" data-a="next">${G.turn<o.length-1?L.clueTo(esc(G.players[o[G.turn+1]].name)):L.clueVote}</button>
+  <button class="ghost full" data-a="tovote">${L.toVote}</button>`;
+}
+function rVote(){
+  app.innerHTML = `
+  <h1>${L.roundVote(G.round)}</h1>
+  <p class="mut">${L.voteHelp}</p>
+  <div class="timer" id="tm"><b id="tmv">${fmt(timer.end?Math.max(0,timer.end-Date.now()):timer.len*1000)}</b>
+    ${timer.end?`<button data-a="tstop">${L.stop}</button>`:`<button data-a="tlen">${timer.len}s</button><button class="pri" data-a="tgo">${L.timerBtn}</button>`}</div>
+  <div class="deck">${G.players.map((p,i)=>p.alive
+     ? `<button class="pc vote" data-a="elim" data-i="${i}">${av(p.name,56)}<b>${esc(p.name)}</b></button>`
+     : `<button class="pc dead" disabled>${face(p.role,48)}<b>${esc(p.name)}</b><span class="tag r-${p.role}">${ROLE(p.role)}</span></button>`).join("")}</div>
+  <button class="full" data-a="tie">${L.tie}</button>
+  <button class="ghost full" data-a="quit">${L.quitGame}</button>`;
+}
+function rEnd(){
+  const W = {civ:["civ",L.winCiv], imp:[G.players.find(p=>p.role!=="civ"&&p.alive)?.role||"und",L.winImp], white:["white",L.winWhite]}[G.winner];
+  const before = G.rankBefore||[], rk = ranking();
+  const hasU = G.players.some(p=>p.role==="und");
+  app.innerHTML = `
+  <div class="win"><div class="reveal" style="display:inline-block">${face(W[0],120)}</div><h1>${W[1]}</h1></div>
+  <div class="card"><div class="words">
+    <div><small>${L.civWord}</small><b class="r-civ">${esc(G.civWord)}</b></div>
+    <div><small>${hasU?L.impWord:"Mister White"}</small><b class="${hasU?"r-und":"r-white"}">${hasU?esc(G.undWord):L.noWord}</b></div>
+  </div></div>
+  <div class="card"><h2>${L.roles}</h2>${G.players.map(p=>`<div class="res">${face(p.role,36)}<span><b>${esc(p.name)}</b><br><em class="r-${p.role}">${ROLE(p.role)}${p.alive?"":L.out}</em></span><b>${G.gain[p.name]?"+"+G.gain[p.name]:"—"}</b></div>`).join("")}</div>
+  <div class="card"><h2>${L.ranking}</h2>${rk.map(([n,s],i)=>{const b=before.indexOf(n), d=b<0?0:b-i;
+    return `<div class="res"><span class="n" style="width:22px;font-weight:800">${i+1}</span>${av(n,32)}<span>${esc(n)} ${d>0?`<em style="color:var(--ok)">▲${d}</em>`:d<0?`<em style="color:var(--acc)">▼${-d}</em>`:""}</span><b>${s} pts</b></div>`;}).join("")}</div>
+  <button class="pri full big" data-a="again">${L.again}</button>
+  <button class="full" data-a="menu">${L.changePlayers}</button>`;
+}
+let SC = [];
+function rScores(){
+  const e = SC = ranking();
+  app.innerHTML = `<h1>${L.tabScores}</h1>
+  ${e.length?`<p class="mut">${L.scoresHelp}</p>
+  <div class="card">${e.map(([n,s],i)=>`<div class="res" data-a="sc" data-i="${i}" style="cursor:pointer"><span style="width:22px;font-weight:800">${i+1}</span>${av(n,36)}<span><b>${esc(n)}</b></span><b>${s} pts ›</b></div>`).join("")}</div>
+  <button class="ghost full" data-a="reset">${L.resetScores}</button>`
+  : `<div class="card"><p>${L.noScores}</p></div>`}`;
+}
+function rRules(){
+  app.innerHTML = $("#rules-"+S.lang).innerHTML.replace("%%lang%%",langSw()).replace("%%civ%%",face("civ",44)).replace("%%und%%",face("und",44)).replace("%%white%%",face("white",44));
+}
+function render(){
+  L = T[S.lang]; document.documentElement.lang = S.lang;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L[e.dataset.t]);
+  for (const t of ["game","rules","scores"]) $("#t-"+t).classList.toggle("on", TAB===t);
+  if (TAB==="rules") return rRules();
+  if (TAB==="scores") return rScores();
+  if (!G) rSetup();
+  else if (G.phase==="deal") rDeal();
+  else if (G.phase==="clue") rClue();
+  else if (G.phase==="vote") { rVote(); if (G.pending!=null) openPending(); }
+  else rEnd();
+}
+
+/* ===== Chrono de discussion ===== */
+const fmt = ms => { const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+function tick(){
+  const v=$("#tmv"); if(!v) return;
+  const left=Math.max(0,timer.end-Date.now()); v.textContent=fmt(left);
+  $("#tm").classList.toggle("low", left<10000);
+  if (!left){ stopTimer(); toast(L.timeUp); if (TAB==="game"&&G&&G.phase==="vote") render(); }
+}
+function stopTimer(){clearInterval(timer.h); timer.h=null; timer.end=0;}
+
+/* ===== Élimination ===== */
+function openPending(){
+  const p=G.players[G.pending];
+  if (p.role==="white") {
+    modal(`<div class="reveal" style="display:inline-block">${face("white",110)}</div><p>${L.was(esc(p.name))}</p><h1 class="r-white">Mister White</h1>
+      <p>${L.oneGuess}</p>
+      <form id="guess" class="row"><input id="gw" placeholder="${L.wordPh}" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="pri" type="submit">${L.validate}</button></form>`);
+    setTimeout(()=>{const i=$("#gw"); i&&i.focus();},60);
+  } else {
+    modal(`<div class="reveal" style="display:inline-block">${face(p.role,110)}</div><p>${L.was(esc(p.name))}</p><h1 class="r-${p.role}">${ROLE(p.role)}</h1>
+      <p class="mut">${p.role==="civ"?L.innocent:L.wellDone}</p>
+      <button class="pri full big" data-a="cont">${L.cont}</button>`);
+  }
+}
+
+/* ===== Actions ===== */
+const A = {
+  tab(v){TAB=v; closeModal(); render(); window.scrollTo(0,0);},
+  del(i){S.players.splice(i,1); if (!S.manual) suggest(); save(); render();},
+  add(){const v=$("#nm").value.trim().replace(/\s+/g," "); if(!v) return;
+    if (S.players.some(p=>p.toLowerCase()===v.toLowerCase())) { toast(L.already); return; }
+    S.players.push(v); if (!S.manual) suggest(); save(); render(); $("#nm").focus();},
+  auto(){S.manual=false; suggest(); save(); render(); toast(L.suggested);},
+  und(d){const e=eff(); d=+d;
+    if (d>0 && e.u+e.w>=maxImp()) { toast(L.notEnough); return; }
+    S.und=Math.max(0,e.u+d); S.manual=true; save(); render();},
+  tw(){const e=eff();
+    if (!e.w && (maxImp()<1 || e.u+1>maxImp())) { toast(L.notEnough); return; }
+    S.white=!e.w; S.manual=true; save(); render();},
+  lang(v){S.lang=v; save(); render();},
+  start(){newGame();},
+  see(i){const p=G.players[i];
+    modal(`<p class="mut">${p.seen?L.seeAgain:L.passTo}</p><div style="display:flex;justify-content:center;margin:10px 0">${av(p.name,72)}</div><h1>${esc(p.name)}</h1>
+      <p class="mut">${L.noPeek}</p>
+      <div class="flip" id="fl"><div class="in">
+        <div class="fc back"><b>?</b><span class="mut">${L.tapFlip}</span></div>
+        <div class="fc front">${p.role==="white"
+          ? `${face("white",84)}<small>${L.youAre}</small><div class="word">Mister White</div><small>${L.noWordBluff}</small>`
+          : `<small>${L.yourWord}</small><div class="word">${esc(p.word)}</div>`}</div>
+      </div></div>
+      <button class="pri full big" id="flb" data-a="flip">${L.flip}</button>
+      <button class="ghost full" data-a="close">${L.cancel}</button>`);
+    $("#fl").addEventListener("click",()=>A.flip());
+    A._i=i;},
+  flip(){const f=$("#fl"); if(!f) return;
+    if (!f.classList.contains("on")) { f.classList.add("on"); const b=$("#flb"); b.textContent=L.hide; b.dataset.a="hide"; }},
+  hide(){G.players[A._i].seen=true; closeModal(); save(); render();},
+  close(){closeModal();},
+  play(){G.phase="clue"; G.turn=0; save(); render();},
+  next(){if (G.turn<order().length-1) G.turn++; else G.phase="vote"; save(); render(); window.scrollTo(0,0);},
+  tovote(){G.phase="vote"; save(); render();},
+  tlen(){timer.len = timer.len===60?90 : timer.len===90?120 : 60; render();},
+  tgo(){timer.end=Date.now()+timer.len*1000; clearInterval(timer.h); timer.h=setInterval(tick,250); render();},
+  tstop(){stopTimer(); render();},
+  tie(){modal(`<h1>${L.tieTitle}</h1><p class="mut">${L.tieSub}</p>
+      <ol><li>${L.tie1}</li><li>${L.tie2}</li></ol>
+      <button class="pri full big" data-a="close">${L.backVote}</button>`);},
+  elim(i){modal(`<div style="display:flex;justify-content:center">${av(G.players[i].name,80)}</div><p>${L.votedAgainst}</p><h1>${esc(G.players[i].name)}</h1>
+      <button class="pri full big" data-a="doElim" data-i="${i}">${L.reveal}</button><button class="ghost full" data-a="close">${L.cancel}</button>`);},
+  doElim(i){stopTimer(); G.players[i].alive=false; G.pending=i; save(); openPending();},
+  guess(){const v=$("#gw").value;
+    if (norm(v) && norm(v)===norm(G.civWord)) { finish("white"); return; }
+    modal(`<div class="reveal" style="font-size:64px">✗</div><p>${L.miss(esc(v.trim()))}</p><p class="mut">${L.goesOn}</p><button class="pri full big" data-a="cont">${L.cont}</button>`);},
+  cont(){G.pending=null; const w=checkWin(); if (w) { finish(w); return; }
+    const alive=G.players.map((p,i)=>i).filter(i=>G.players[i].alive);
+    G.start=alive[Math.floor(rnd()*alive.length)]; /* nouveau premier joueur au hasard */
+    G.round++; G.turn=0; G.phase="clue"; closeModal(); save(); render(); window.scrollTo(0,0);},
+  quit(){modal(`<h1>${L.quitQ}</h1><p class="mut">${L.noPoints}</p>
+      <button class="pri full big" data-a="doQuit">${L.quitGame}</button><button class="ghost full" data-a="close">${L.keepPlaying}</button>`);},
+  doQuit(){G=null; stopTimer(); closeModal(); save(); render();},
+  again(){newGame(); window.scrollTo(0,0);},
+  menu(){G=null; save(); render(); window.scrollTo(0,0);},
+  sc(i){const [n,pts]=SC[i], others=SC.map((e,k)=>k).filter(k=>k!==i);
+    modal(`<div style="display:flex;justify-content:center">${av(n,72)}</div><h1>${esc(n)}</h1><p class="mut">${pts} pts</p>
+      ${others.length?`<p>${L.addTo}</p><div class="grid2">${others.map(k=>`<button data-a="merge" data-i="${i*1000+k}">${esc(SC[k][0])}</button>`).join("")}</div>`:""}
+      <button class="full" style="color:var(--acc)" data-a="delSc" data-i="${i}">${L.delFrom(esc(n))}</button>
+      <button class="ghost full" data-a="close">${L.cancel}</button>`);},
+  merge(x){const src=SC[Math.floor(x/1000)][0], dst=SC[x%1000][0];
+    S.scores[dst]=(S.scores[dst]||0)+(S.scores[src]||0); delete S.scores[src];
+    const ip=S.players.indexOf(src); if (ip>=0) { if (S.players.includes(dst)) S.players.splice(ip,1); else S.players[ip]=dst; }
+    closeModal(); save(); render(); toast(`${src} → ${dst}`);},
+  delSc(i){modal(`<p>${L.delQ(esc(SC[i][0]),SC[i][1])}</p>
+      <button class="pri full big" data-a="doDelSc" data-i="${i}">${L.del}</button><button class="ghost full" data-a="close">${L.cancel}</button>`);},
+  doDelSc(i){delete S.scores[SC[i][0]]; closeModal(); save(); render();},
+  reset(){modal(`<p>${L.resetQ}</p>
+      <button class="pri full big" data-a="doReset">${L.reset}</button><button class="ghost full" data-a="close">${L.cancel}</button>`);},
+  doReset(){S.scores={}; closeModal(); save(); render();}
+};
+document.addEventListener("click", e=>{
+  const t=e.target.closest("[data-a]"); if (!t || t.disabled) return;
+  const f=A[t.dataset.a]; if (!f) return;
+  e.preventDefault();
+  f(t.dataset.i!==undefined ? +t.dataset.i : t.dataset.v);
+});
+ov.addEventListener("click", e=>{ if (e.target===ov && !(G&&G.pending!=null)) closeModal(); });
+document.addEventListener("submit", e=>{ e.preventDefault(); if (e.target.id==="add") A.add(); if (e.target.id==="guess") A.guess(); });
+window.__mw = {A, get S(){return S}, get G(){return G}};
+render();
+}
+</script>
+<script>
+  var framed; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if ("serviceWorker" in navigator && window.isSecureContext && !framed) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(e){ console.log("SW fail", e); });
+    });
+  }
+</script>
+</body>
+</html>
